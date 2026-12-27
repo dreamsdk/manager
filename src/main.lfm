@@ -184,16 +184,16 @@ object frmMain: TfrmMain
       end
       object gbxKallistiChangeLog: TGroupBox
         Left = 4
-        Height = 249
-        Top = 68
+        Height = 219
+        Top = 98
         Width = 650
         Caption = 'Change Log:'
-        ClientHeight = 229
+        ClientHeight = 199
         ClientWidth = 646
-        TabOrder = 1
+        TabOrder = 3
         object memKallistiChangeLog: TMemo
           Left = 4
-          Height = 221
+          Height = 191
           Top = 4
           Width = 638
           Align = alClient
@@ -233,13 +233,22 @@ object frmMain: TfrmMain
         Top = 38
         Width = 150
         Caption = '&Configure'
-        TabOrder = 2
+        TabOrder = 1
         OnClick = btnOptionsShortcutClick
       end
+      object btnEditEnvironShellScript: TButton
+        Left = 504
+        Height = 25
+        Top = 68
+        Width = 150
+        Caption = '&Edit environ.sh...'
+        TabOrder = 2
+        OnClick = btnEditEnvironShellScriptClick
+      end
       object lblTextOfflineStatusKallistiOS: TLabel
-        Left = 384
+        Left = 8
         Height = 15
-        Top = 48
+        Top = 68
         Width = 26
         Caption = 'Type'
         Font.Style = [fsBold]
@@ -247,9 +256,9 @@ object frmMain: TfrmMain
         ParentFont = False
       end
       object lblOfflineStatusKallistiOS: TLabel
-        Left = 416
+        Left = 124
         Height = 15
-        Top = 48
+        Top = 68
         Width = 84
         Caption = '(Online/Offline)'
         ParentColor = False

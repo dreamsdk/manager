@@ -68,6 +68,7 @@ type
     btnOpenHome: TButton;
     btnOpenMinGWManager: TButton;
     btnOpenMSYS: TButton;
+    btnEditEnvironShellScript: TButton;
     btnOptionsShortcut: TButton;
     btnPortInstall: TButton;
     btnPortUninstall: TButton;
@@ -337,6 +338,7 @@ type
     procedure btnOpenHomeClick(Sender: TObject);
     procedure btnOpenMinGWManagerClick(Sender: TObject);
     procedure btnOpenMSYSClick(Sender: TObject);
+    procedure btnEditEnvironShellScriptClick(Sender: TObject);
     procedure btnOptionsShortcutClick(Sender: TObject);
     procedure btnPortInstallClick(Sender: TObject);
     procedure btnPortUninstallClick(Sender: TObject);
@@ -1680,6 +1682,8 @@ begin
       btnUpdateKallistiOS.Caption := KallistiMainButtonUpdate;
       lblOfflineStatusKallistiOS.Caption := RepositoryOfflineStatusOnline;
     end;
+    btnEditEnvironShellScript.Enabled := FileExists(Environment.FileSystem
+      .Kallisti.KallistiConfigurationFileName);
   end;
 end;
 
@@ -2998,6 +3002,18 @@ end;
 procedure TfrmMain.btnOpenMSYSClick(Sender: TObject);
 begin
   RunMSYS;
+end;
+
+procedure TfrmMain.btnEditEnvironShellScriptClick(Sender: TObject);
+var
+  FileName: TFileName;
+
+begin
+  FileName := DreamcastSoftwareDevelopmentKitManager.Environment
+    .FileSystem.Kallisti.KallistiConfigurationFileName;
+  if not RunShellExecuteTextEditor(FileName) then
+    MsgBox(DialogErrorTitle, Format(MsgBoxDlgTranslateString(UnableToEditFile),
+      [FileName]), mtError, [mbOK]);
 end;
 
 procedure TfrmMain.btnOptionsShortcutClick(Sender: TObject);

@@ -85,6 +85,7 @@ resourcestring
   ConfirmComponentsChangePendingCancel = 'A change request for components is pending.\nTo take it into account, you must click on Apply.\nClick OK to abort your request or Cancel to review it.';
   KallistiMainButtonUpdate = '&Update...';
   KallistiMainButtonRebuild = '&Rebuild...';
+  UnableToEditFile = 'Unable to open this file in the text editor:\n%s';
   RepositoryOfflineStatusOnline = 'Online';
   RepositoryOfflineStatusOffline = 'Offline';
   UsePacmanToManageOnMSYS2 = 'Since you are using MinGW-w64/MSYS2 as a foundation, you need to use the "pacman" tool directly from %s Shell.';
