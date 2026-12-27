@@ -30,8 +30,8 @@ object frmMain: TfrmMain
     Height = 348
     Top = 8
     Width = 666
-    ActivePage = tsHome
-    TabIndex = 0
+    ActivePage = tsDreamcastTool
+    TabIndex = 3
     TabOrder = 1
     OnChange = pcMainChange
     OnChanging = pcMainChanging
@@ -491,32 +491,75 @@ object frmMain: TfrmMain
       Caption = 'Dreamcast Too&l'
       ClientHeight = 320
       ClientWidth = 658
-      object rgxDreamcastTool: TRadioGroup
+      object gbxDreamcastTool: TGroupBox
         Left = 4
         Height = 57
         Top = 4
-        Width = 650
-        AutoFill = True
+        Width = 548
         Caption = 'Dreamcast Tool:'
-        ChildSizing.LeftRightSpacing = 6
-        ChildSizing.EnlargeHorizontal = crsHomogenousChildResize
-        ChildSizing.EnlargeVertical = crsHomogenousChildResize
-        ChildSizing.ShrinkHorizontal = crsScaleChilds
-        ChildSizing.ShrinkVertical = crsScaleChilds
-        ChildSizing.Layout = cclLeftToRightThenTopToBottom
-        ChildSizing.ControlsPerLine = 4
         ClientHeight = 37
-        ClientWidth = 646
-        Columns = 4
-        ItemIndex = 0
-        Items.Strings = (
-          '&None (Disable Dreamcast Tool)'
-          '&Serial (RS-232 / USB)'
-          '&Internet Protocol (IP)'
-          '&Custom'
-        )
+        ClientWidth = 544
         TabOrder = 0
-        OnSelectionChanged = rgxDreamcastToolSelectionChanged
+        object rbnDreamcastToolNone: TRadioButton
+          Left = 6
+          Height = 19
+          Top = 9
+          Width = 182
+          Caption = '&None (Disable Dreamcast Tool)'
+          Checked = True
+          TabOrder = 0
+          TabStop = True
+          OnChange = rbnDreamcastToolChange
+        end
+        object rbnDreamcastToolSerial: TRadioButton
+          Tag = 1
+          Left = 194
+          Height = 19
+          Top = 9
+          Width = 125
+          Caption = '&Serial (RS-232 / USB)'
+          TabOrder = 1
+          OnChange = rbnDreamcastToolChange
+        end
+        object rbnDreamcastToolInternetProtocol: TRadioButton
+          Tag = 2
+          Left = 324
+          Height = 19
+          Top = 9
+          Width = 128
+          Caption = '&Internet Protocol (IP)'
+          TabOrder = 2
+          OnChange = rbnDreamcastToolChange
+        end
+        object rbnDreamcastToolCustom: TRadioButton
+          Tag = 3
+          Left = 458
+          Height = 19
+          Top = 9
+          Width = 60
+          Caption = '&Custom'
+          TabOrder = 3
+          OnChange = rbnDreamcastToolChange
+        end
+      end
+      object gbxDreamcastToolTest: TGroupBox
+        Left = 560
+        Height = 57
+        Top = 4
+        Width = 94
+        Caption = 'Connection:'
+        ClientHeight = 37
+        ClientWidth = 90
+        TabOrder = 1
+        object btnDreamcastToolTest: TButton
+          Left = 8
+          Height = 25
+          Top = 6
+          Width = 72
+          Caption = 'Che&ck...'
+          TabOrder = 0
+          OnClick = btnDreamcastToolTestClick
+        end
       end
       object gbxDreamcastToolSerial: TGroupBox
         Left = 4
@@ -526,7 +569,7 @@ object frmMain: TfrmMain
         Caption = 'Serial (RS-232 / USB) Settings:'
         ClientHeight = 114
         ClientWidth = 317
-        TabOrder = 1
+        TabOrder = 2
         object cbxDreamcastToolSerialBaudrate: TComboBox
           Left = 65
           Height = 23
@@ -634,7 +677,7 @@ object frmMain: TfrmMain
         Caption = 'Internet Protocol (IP) Settings:'
         ClientHeight = 154
         ClientWidth = 317
-        TabOrder = 2
+        TabOrder = 3
         object edtDreamcastToolInternetProtocolAddress: TMaskEdit
           Left = 88
           Height = 22
@@ -753,7 +796,7 @@ object frmMain: TfrmMain
         Caption = 'Options:'
         ClientHeight = 53
         ClientWidth = 317
-        TabOrder = 3
+        TabOrder = 4
         object ckxDreamcastToolAttachConsoleFileServer: TCheckBox
           Left = 7
           Height = 19
@@ -781,7 +824,7 @@ object frmMain: TfrmMain
         Caption = 'Custom:'
         ClientHeight = 93
         ClientWidth = 317
-        TabOrder = 4
+        TabOrder = 5
         object btnDreamcastToolCustomExecutable: TButton
           Left = 284
           Height = 21
@@ -868,7 +911,7 @@ object frmMain: TfrmMain
         Caption = 'Mass Operation:'
         ClientHeight = 33
         ClientWidth = 236
-        TabOrder = 5
+        TabOrder = 1
         OnClick = gbxIdeAllClick
         object btnIdeRefresh: TButton
           Tag = 3
@@ -887,7 +930,7 @@ object frmMain: TfrmMain
         Top = 0
         Width = 406
         PageIndex = 0
-        TabOrder = 6
+        TabOrder = 2
         object pgIdeCodeBlocks: TPage
           object gbxIdeCodeBlocksActions: TGroupBox
             Left = 0
@@ -897,7 +940,7 @@ object frmMain: TfrmMain
             Caption = 'Actions:'
             ClientHeight = 33
             ClientWidth = 398
-            TabOrder = 1
+            TabOrder = 0
             object btnIdeInstall: TButton
               Left = 6
               Height = 25
@@ -936,7 +979,7 @@ object frmMain: TfrmMain
             Caption = 'System Available Users:'
             ClientHeight = 77
             ClientWidth = 398
-            TabOrder = 2
+            TabOrder = 1
             object gbxIdeCodeBlocksUsersAvailableButtons: TPanel
               Left = 308
               Height = 54
@@ -1035,7 +1078,7 @@ object frmMain: TfrmMain
             Caption = 'Code::Blocks Installation Directory:'
             ClientHeight = 32
             ClientWidth = 398
-            TabOrder = 4
+            TabOrder = 2
             object btnIdeCodeBlocksInstallDetect: TButton
               Tag = 3
               Left = 320
@@ -1072,8 +1115,8 @@ object frmMain: TfrmMain
             Top = 4
             Width = 402
             Caption = 'Visual Studio Code Installation:'
-            ClientHeight = 32
-            ClientWidth = 398
+            ClientHeight = 52
+            ClientWidth = 402
             TabOrder = 0
             object edtIdeVisualStudioCodeInstallation: TEdit
               Left = 4
@@ -1093,8 +1136,8 @@ object frmMain: TfrmMain
             Top = 60
             Width = 402
             Caption = 'Visual Studio Code for %s Enabled Users:'
-            ClientHeight = 77
-            ClientWidth = 398
+            ClientHeight = 97
+            ClientWidth = 402
             TabOrder = 1
             object lbxIdeVisualStudioCodeUsersInstalled: TListBox
               Left = 4
@@ -1124,8 +1167,8 @@ object frmMain: TfrmMain
             Top = 160
             Width = 402
             Caption = 'System Available Users:'
-            ClientHeight = 77
-            ClientWidth = 398
+            ClientHeight = 97
+            ClientWidth = 402
             TabOrder = 2
             object lbxIdeVisualStudioCodeUsersAvailable: TListBox
               Left = 4
@@ -1155,8 +1198,8 @@ object frmMain: TfrmMain
             Top = 264
             Width = 402
             Caption = 'Actions:'
-            ClientHeight = 33
-            ClientWidth = 398
+            ClientHeight = 53
+            ClientWidth = 402
             TabOrder = 3
             object btnIdeVisualStudioCodeInstall: TButton
               Left = 6

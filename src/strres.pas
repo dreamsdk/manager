@@ -34,6 +34,11 @@ resourcestring
   InvalidMediaAccessControlAddressValue = 'Invalid MAC';
   NoNetworkAdapterAvailable = 'No connected Network Adapter was found on your system. Please verify the connection state.';
   NoSerialPortAvailable = 'No Serial Port was found on your system.';
+  DreamcastToolTestSuccessText = 'The Dreamcast is connected and ready to receive your programs.';
+  DreamcastToolTestUnsupportedText = 'The installed dc-tool script is too old to test the connection. Please update it.';
+  DreamcastToolTestFailedText = 'The connection test failed.'#10#10'%s';
+  DreamcastToolTestRunningText = 'Testing...';
+  DreamcastToolTestQuitText = 'A connection test is in progress. Do you want to stop it and quit?';
   UninstallKallistiSinglePort = 'Are you sure to uninstall %s?';
   InstallOrUpdateRequiredDoItNow = 'A management operation of KallistiOS components is necessary. Do it now?';
   HostToolsMissingKallistiSinglePort = 'Unable to install %s, as the following tools weren''t detected: %s.';

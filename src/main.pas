@@ -27,6 +27,8 @@ uses
   DCSDKMgr,
   Environ,
   IDEMgr,
+  Settings,
+  RunCmdEx,
   StrRes,
   PkgMgr;
 
@@ -46,6 +48,7 @@ type
     btnDebugGetSelectedToolchain: TButton;
     btnDebugRaiseException: TButton;
     btnDreamcastToolCustomExecutable: TButton;
+    btnDreamcastToolTest: TButton;
     btnIdeCodeBlocksInstallDetect: TButton;
     btnIdeCodeBlocksInstallDir: TButton;
     btnIdeCodeBlocksUsersAvailableInitialize: TButton;
@@ -119,10 +122,12 @@ type
     gbxCompilerInfo: TGroupBox;
     gbxDebugger: TGroupBox;
     gbxDependencies: TGroupBox;
+    gbxDreamcastTool: TGroupBox;
     gbxDreamcastToolCommon: TGroupBox;
     gbxDreamcastToolCustomCommand: TGroupBox;
     gbxDreamcastToolInternetProtocol: TGroupBox;
     gbxDreamcastToolSerial: TGroupBox;
+    gbxDreamcastToolTest: TGroupBox;
     gbxEnvironmentContext: TGroupBox;
     gbxHomeFolder: TGroupBox;
     gbxHomeHelp: TGroupBox;
@@ -295,7 +300,10 @@ type
     rbnComponentsChangeDebugger: TRadioButton;
     rbnComponentsChangeToolchain: TRadioButton;
     rbnComponentsNoChange: TRadioButton;
-    rgxDreamcastTool: TRadioGroup;
+    rbnDreamcastToolCustom: TRadioButton;
+    rbnDreamcastToolInternetProtocol: TRadioButton;
+    rbnDreamcastToolNone: TRadioButton;
+    rbnDreamcastToolSerial: TRadioButton;
     rgxTerminalOption: TRadioGroup;
     sddIdeCodeBlocks: TSelectDirectoryDialog;
     tmDisplayKallistiPorts: TTimer;
@@ -337,6 +345,7 @@ type
     procedure btnRestoreDefaultsClick(Sender: TObject);
     procedure btnUpdateKallistiOSClick(Sender: TObject);
     procedure btnDreamcastToolCustomExecutableClick(Sender: TObject);
+    procedure btnDreamcastToolTestClick(Sender: TObject);
     procedure btnUrlKallistiClick(Sender: TObject);
     procedure btnIdeInstallClick(Sender: TObject);
     procedure btnIdeVisualStudioCodeInstallClick(Sender: TObject);
@@ -376,7 +385,7 @@ type
     procedure pcMainChange(Sender: TObject);
     procedure pcMainChanging(Sender: TObject; var AllowChange: Boolean);
     procedure rbnComponentsNoChangeChange(Sender: TObject);
-    procedure rgxDreamcastToolSelectionChanged(Sender: TObject);
+    procedure rbnDreamcastToolChange(Sender: TObject);
     procedure rgxTerminalOptionClick(Sender: TObject);
     procedure tmDisplayKallistiPortsTimer(Sender: TObject);
     procedure tmrShellThreadTerminateTimer(Sender: TObject);
@@ -389,6 +398,11 @@ type
     fPendingRepositoryUpdate: Boolean;
     fLoadingConfiguration: Boolean;
     fKallistiPortsClearList: Boolean;
+    fDreamcastToolTest: TRunCommandEx;
+    fDreamcastToolTestAborted: Boolean;
+    fDreamcastToolTestCaption: string;
+    fDreamcastToolTestOutput: string;
+    fDreamcastToolTestQuitAsked: Boolean;
     fShellThreadExecutedAtLeastOnce: Boolean;
     fShellThreadSuccess: Boolean;
     fShellThreadInputRequest: TShellThreadInputRequest;
@@ -407,6 +421,7 @@ type
     function GetSelectedKallistiPort: TKallistiPortItem;
     function GetSelectedKallistiPortItemIndex: Integer;
     function GetSelectedMediaAccessControlHostAddress: string;
+    function GetSelectedDreamcastToolKind: TDreamcastToolKind;
     function GetSelectedSerialBaudrate: Integer;
     function GetSelectedSerialPort: Integer;
     function GetSelectedToolchain: string;
@@ -416,6 +431,7 @@ type
     procedure CheckForUpdates(SilentMode: Boolean);
     procedure ClearKallistiPortPanel;
     procedure DoComponentsClearLists;
+    procedure SetSelectedDreamcastToolKind(AValue: TDreamcastToolKind);
     procedure SetSelectedSerialBaudrate(AValue: Integer);
     procedure UpdateKallistiPortControls;
     function IsVersionLabelValid(VersionLabel: TLabel): Boolean;
@@ -429,6 +445,11 @@ type
     procedure UpdateRepositories;
     procedure UpdateWindowsTerminalControls;
     procedure InstallDreamcastTool;
+    procedure HandleDreamcastToolTestNewLine(Sender: TObject; NewLine: string);
+    procedure HandleDreamcastToolTestTerminate(Sender: TObject);
+    procedure DisplayDreamcastToolTestResult(Data: PtrInt);
+    procedure AbortDreamcastToolTest;
+    function ConfirmQuitDreamcastToolTest: Boolean;
     procedure HandleUrlProtocol(Sender: TObject);
     procedure HandleInvalidInternetProtocolAddress(const InvalidMaskFormat: Boolean);
     procedure HandleInvalidMediaAccessControlAddress(const InvalidMaskFormat: Boolean);
@@ -484,6 +505,8 @@ type
       read GetSelectedKallistiPortItemIndex;
     property SelectedKallistiPort: TKallistiPortItem
       read GetSelectedKallistiPort;
+    property SelectedDreamcastToolKind: TDreamcastToolKind
+      read GetSelectedDreamcastToolKind write SetSelectedDreamcastToolKind;
     property SelectedSerialPort: Integer
       read GetSelectedSerialPort;
     property SelectedSerialBaudrate: Integer
@@ -519,7 +542,6 @@ uses
   PostInst,
   InstMode,
   KOSInst,
-  Settings,
   Version,
   VerIntf,
   About,
@@ -670,7 +692,16 @@ begin
 end;
 
 procedure TfrmMain.FormDestroy(Sender: TObject);
+const
+  WAIT_STEP = 20;
+
 begin
+  // The test frees itself when it's over
+  AbortDreamcastToolTest;
+  while Assigned(fDreamcastToolTest) do
+    CheckSynchronize(WAIT_STEP);
+  Application.RemoveAsyncCalls(Self);
+
   fPackageProfileKeysMapGdb.Free;
   fPackageProfileKeysMapToolchains.Free;
 
@@ -848,10 +879,35 @@ begin
   cbxDebugger.Enabled := lblDebugger.Enabled;
 end;
 
-procedure TfrmMain.rgxDreamcastToolSelectionChanged(Sender: TObject);
+procedure TfrmMain.rbnDreamcastToolChange(Sender: TObject);
 begin
-  InstallDreamcastTool;
-  RefreshViewDreamcastTool;
+  // This event is also triggered for the button that has just been unchecked
+  if (Sender as TRadioButton).Checked then
+  begin
+    InstallDreamcastTool;
+    RefreshViewDreamcastTool;
+  end;
+end;
+
+function TfrmMain.GetSelectedDreamcastToolKind: TDreamcastToolKind;
+begin
+  Result := dtkUndefined;
+  if rbnDreamcastToolSerial.Checked then
+    Result := dtkSerial
+  else if rbnDreamcastToolInternetProtocol.Checked then
+    Result := dtkInternetProtocol
+  else if rbnDreamcastToolCustom.Checked then
+    Result := dtkCustom;
+end;
+
+procedure TfrmMain.SetSelectedDreamcastToolKind(AValue: TDreamcastToolKind);
+begin
+  case AValue of
+    dtkUndefined: rbnDreamcastToolNone.Checked := True;
+    dtkSerial: rbnDreamcastToolSerial.Checked := True;
+    dtkInternetProtocol: rbnDreamcastToolInternetProtocol.Checked := True;
+    dtkCustom: rbnDreamcastToolCustom.Checked := True;
+  end;
 end;
 
 procedure TfrmMain.rgxTerminalOptionClick(Sender: TObject);
@@ -1322,7 +1378,7 @@ begin
       HostMacToItemIndex(DreamcastTool.HostMediaAccessControlAddress);
     edtDreamcastToolCustomExecutable.Text := DreamcastTool.CustomExecutable;
     edtDreamcastToolCustomArguments.Text := DreamcastTool.CustomArguments;
-    rgxDreamcastTool.ItemIndex := Integer(DreamcastTool.Kind);
+    SelectedDreamcastToolKind := DreamcastTool.Kind;
   end;
 end;
 
@@ -1581,14 +1637,15 @@ end;
 
 procedure TfrmMain.RefreshViewDreamcastTool;
 var
-  Kind: Integer;
+  Kind: TDreamcastToolKind;
 
 begin
-  Kind := rgxDreamcastTool.ItemIndex;
-  gbxDreamcastToolSerial.Enabled := (Kind = 1);
-  gbxDreamcastToolInternetProtocol.Enabled := (Kind = 2);
-  gbxDreamcastToolCommon.Enabled := (Kind = 1) or (Kind = 2);
-  gbxDreamcastToolCustomCommand.Enabled := (Kind = 3);
+  Kind := SelectedDreamcastToolKind;
+  gbxDreamcastToolSerial.Enabled := (Kind = dtkSerial);
+  gbxDreamcastToolInternetProtocol.Enabled := (Kind = dtkInternetProtocol);
+  gbxDreamcastToolCommon.Enabled := (Kind = dtkSerial) or (Kind = dtkInternetProtocol);
+  gbxDreamcastToolCustomCommand.Enabled := (Kind = dtkCustom);
+  gbxDreamcastToolTest.Enabled := (Kind <> dtkUndefined);
   UpdateDreamcastToolSerialOptionControls;
   UpdateDreamcastToolMediaAccessControlAddressControls;
 end;
@@ -1721,11 +1778,14 @@ procedure TfrmMain.InstallDreamcastTool;
 begin
   if not fLoadingConfiguration then
   begin
+    // The running test uses the previous settings
+    AbortDreamcastToolTest;
+
     with DreamcastSoftwareDevelopmentKitManager.Environment.Settings.DreamcastTool do
     begin
       AttachConsoleFileserver := ckxDreamcastToolAttachConsoleFileServer.Checked;
       ClearScreenBeforeDownload := ckxDreamcastToolClearScreenBeforeDownload.Checked;
-      Kind := TDreamcastToolKind(rgxDreamcastTool.ItemIndex);
+      Kind := SelectedDreamcastToolKind;
       SerialBaudrate := SelectedSerialBaudrate;
       SerialBaudrateAlternate := ckxDreamcastToolSerialAlternateBaudrate.Checked;
       SerialDumbTerminal := ckxDreamcastToolSerialDumbTerminal.Checked;
@@ -2997,8 +3057,9 @@ begin
     ResetText(cbxRefDreamcastToolIP, EmptyStr);
 
     // Dreamcast Tool (only options, not RS232 cable/IP settings...)
-    rgxDreamcastTool.ItemIndex := DREAMCAST_TOOL_DEFAULT_KIND;
-    rgxDreamcastToolSelectionChanged(Self);
+    SelectedDreamcastToolKind := TDreamcastToolKind(DREAMCAST_TOOL_DEFAULT_KIND);
+    InstallDreamcastTool;
+    RefreshViewDreamcastTool;
     ckxDreamcastToolAttachConsoleFileServer.Checked := DREAMCAST_TOOL_DEFAULT_ATTACH_CONSOLE_FILESERVER;
     ckxDreamcastToolClearScreenBeforeDownload.Checked := DREAMCAST_TOOL_DEFAULT_CLEAR_SCREEN_BEFORE_DOWNLOAD;
     ckxDreamcastToolInternetProtocolUseARP.Checked := DREAMCAST_TOOL_DEFAULT_MEDIA_ACCESS_CONTROL_ENABLED;
@@ -3022,6 +3083,149 @@ begin
   with opdDreamcastToolCustom do
     if Execute then
       edtDreamcastToolCustomExecutable.Text := opdDreamcastToolCustom.FileName;
+end;
+
+// The output is only kept by TRunCommand if this event is assigned
+procedure TfrmMain.HandleDreamcastToolTestNewLine(Sender: TObject;
+  NewLine: string);
+begin
+end;
+
+(* Executed in the main thread when the test is over (or aborted). The thread
+   frees itself after this event. *)
+procedure TfrmMain.HandleDreamcastToolTestTerminate(Sender: TObject);
+var
+  Aborted: Boolean;
+  i: Integer;
+
+begin
+  Aborted := fDreamcastToolTestAborted;
+  fDreamcastToolTestOutput := EmptyStr;
+
+  // Blank lines may be added between the lines
+  with fDreamcastToolTest.BufferOutput do
+    for i := 0 to Count - 1 do
+      if not IsEmpty(Trim(Strings[i])) then
+        fDreamcastToolTestOutput := fDreamcastToolTestOutput
+          + Trim(Strings[i]) + #10;
+
+  fDreamcastToolTest := nil;
+  btnDreamcastToolTest.Caption := fDreamcastToolTestCaption;
+  btnDreamcastToolTest.Enabled := True;
+
+  // Let the thread finish before displaying the result
+  if not Aborted then
+    Application.QueueAsyncCall(@DisplayDreamcastToolTestResult, 0);
+end;
+
+procedure TfrmMain.DisplayDreamcastToolTestResult(Data: PtrInt);
+const
+  // Displayed by "dc-tool --check"
+  CHECK_SUCCESS_TEXT = 'The Dreamcast is connected.';
+  CHECK_ERROR_TEXT = 'error connecting to the Dreamcast';
+  CHECK_CUSTOM_TEXT = 'The custom tool was found';
+
+  // "--check" rejected by dc-tool-ip/ser, as the dc-tool script is too old
+  CHECK_UNSUPPORTED_TEXT = 'option -- -';
+
+var
+  Output: string;
+
+  // Skip the messages displayed before the text (e.g., by KallistiOS)
+  function ExtractFrom(const Text: string): Boolean;
+  var
+    Index: Integer;
+
+  begin
+    Index := Pos(Text, Output);
+    Result := Index > 0;
+    if Result then
+      Delete(Output, 1, Index - 1);
+  end;
+
+begin
+  // The result will be displayed after the question, if we are not closing
+  if fDreamcastToolTestQuitAsked then
+    Exit;
+
+  Output := Trim(fDreamcastToolTestOutput);
+
+  if ExtractFrom(CHECK_SUCCESS_TEXT) then
+    MsgBox(DialogInformationTitle, DreamcastToolTestSuccessText, mtInformation, [mbOk])
+  else if ExtractFrom(CHECK_CUSTOM_TEXT) then
+    MsgBox(DialogInformationTitle, Output, mtInformation, [mbOk])
+  else
+  begin
+    if ExtractFrom(CHECK_UNSUPPORTED_TEXT) then
+      Output := DreamcastToolTestUnsupportedText
+    else if ExtractFrom(CHECK_ERROR_TEXT) then
+      Output[1] := UpCase(Output[1]);
+    MsgBox(DialogWarningTitle, Format(DreamcastToolTestFailedText, [Output]),
+      mtWarning, [mbOk]);
+  end;
+end;
+
+(* Stop the running test without displaying its result: the settings were
+   changed or the application is closing. *)
+procedure TfrmMain.AbortDreamcastToolTest;
+begin
+  if Assigned(fDreamcastToolTest) then
+  begin
+    fDreamcastToolTestAborted := True;
+    fDreamcastToolTest.Abort;
+  end;
+end;
+
+(* Ask before closing the window if a test is running. The test may end while the
+   question is displayed. *)
+function TfrmMain.ConfirmQuitDreamcastToolTest: Boolean;
+begin
+  Result := True;
+  if Assigned(fDreamcastToolTest) then
+  begin
+    fDreamcastToolTestQuitAsked := True;
+    try
+      Result := MsgBox(DialogQuestionTitle, DreamcastToolTestQuitText,
+        mtConfirmation, [mbYes, mbNo], mbNo) = mrYes;
+    finally
+      fDreamcastToolTestQuitAsked := False;
+    end;
+
+    if (not Result) and (not Assigned(fDreamcastToolTest)) then
+      Application.QueueAsyncCall(@DisplayDreamcastToolTestResult, 0);
+  end;
+end;
+
+(* Check the connection to the Dreamcast in the background, with the current
+   settings (they are already saved, see InstallDreamcastTool). *)
+procedure TfrmMain.btnDreamcastToolTestClick(Sender: TObject);
+const
+  CHECK_COMMAND = 'dc-tool --check';
+
+begin
+  if Assigned(fDreamcastToolTest) then
+    Exit;
+
+  fDreamcastToolTestCaption := btnDreamcastToolTest.Caption;
+  btnDreamcastToolTest.Caption := DreamcastToolTestRunningText;
+  btnDreamcastToolTest.Enabled := False;
+
+  fDreamcastToolTestAborted := False;
+  fDreamcastToolTest := TRunCommandEx.Create(True);
+  with fDreamcastToolTest do
+  begin
+    Executable := DreamcastSoftwareDevelopmentKitManager.Environment.FileSystem
+      .Shell.ShellExecutable;
+    WorkingDirectory := GetCurrentDir;
+    Parameters.Add('--login');
+    Environment.Add('_EXTERNAL_COMMAND=' + CHECK_COMMAND);
+    Environment.Add('_AUTOMATED_CALL=1');
+    KillProcessesOnExit := True;
+    OnNewLine := @HandleDreamcastToolTestNewLine;
+    OnTerminate := @HandleDreamcastToolTestTerminate;
+    FreeOnTerminate := True;
+    Start;
+  end;
 end;
 
 procedure TfrmMain.btnUrlKallistiClick(Sender: TObject);
@@ -3600,7 +3804,8 @@ end;
 
 procedure TfrmMain.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
 begin
-  CanClose := CheckComponentsChangeAllowRequestedOperation;
+  CanClose := CheckComponentsChangeAllowRequestedOperation
+    and ConfirmQuitDreamcastToolTest;
 
   // Ask for a pending repository update before closing the window
   if CanClose and fPendingRepositoryUpdate then
