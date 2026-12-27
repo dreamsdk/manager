@@ -2220,7 +2220,7 @@ begin
   begin
     MissingHostTools := GetKallistiPortsMissingHostTools(PortNames);
     if MissingHostTools <> [] then
-      Result := Message + MsgBoxDlgWrapStr + Format(HostToolsMissingAllKallistiPorts,
+      Result := Message + sLineBreak + sLineBreak + Format(HostToolsMissingAllKallistiPorts,
         [HostToolsToString(MissingHostTools), PortNames]);
   end;
 end;
