@@ -60,7 +60,7 @@ type
     destructor Destroy; override;
     property Finished: Boolean read fFinished write SetFinished;
     procedure SetTerminateState(Success: Boolean; Aborted: Boolean;
-      ForcedAbort: Boolean = False);
+      ForcedAbort: Boolean = False; const ErrorDetails: string = '');
     procedure SetProgressText(const Message: string);
     procedure AddNewLine(const Message: string);
     property AbortOperation: Boolean read GetAbortOperation;
@@ -403,7 +403,7 @@ begin
 end;
 
 procedure TfrmProgress.SetTerminateState(Success: Boolean; Aborted: Boolean;
-  ForcedAbort: Boolean);
+  ForcedAbort: Boolean; const ErrorDetails: string);
 var
   Message,
   LongMessage: string;
@@ -432,8 +432,8 @@ begin
       else
       begin
         Message := OperationDoneWithErrors;
-        if IsPostInstallMode then
-          LongMessage := Concat(Message, sLineBreak, OperationDoneWithErrorsPostInstall);
+        if not IsEmpty(ErrorDetails) then
+          LongMessage := Concat(Message, sLineBreak, ErrorDetails);
       end;
 
       if IsEmpty(LongMessage) then

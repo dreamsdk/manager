@@ -637,12 +637,19 @@ end;
 procedure TShellThread.SyncSetProgressTerminateState;
 var
   LogContext: TLogMessageContext;
+  ErrorDetails: string;
 
 begin
   LogContext := LogMessageEnter({$I %FILE%}, {$I %CURRENTROUTINE%}, ClassName);
   try
     frmProgress.Finished := True;
-    frmProgress.SetTerminateState(fOperationSuccess, Aborted);
+    ErrorDetails := EmptyStr;
+    if IsPostInstallMode then
+      ErrorDetails := Format(OperationDoneWithErrorsPostInstall, [
+        Installer.FailedStep,
+        Installer.LogFileName
+      ]);
+    frmProgress.SetTerminateState(fOperationSuccess, Aborted, False, ErrorDetails);
     Application.ProcessMessages;
   finally
     LogMessageExit(LogContext);
@@ -719,12 +726,10 @@ begin
     begin
       // This should never happens...
       fOperationSuccess := False;
-      fOperationResultOutput := Format(InstallationProblem, [
-        Manager.Environment.Settings.InstallPath,
-        Manager.Environment.Settings.FileName
-      ]);
-      UpdateProgressText(fOperationResultOutput);
+      Installer.ReportShellUnavailable;
+      Buffer := Installer.ResultOutput;
     end;
+    Installer.Finish;
 
     // Finish
     TriggerCommandTerminate(Buffer);

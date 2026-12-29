@@ -109,7 +109,7 @@
         <PackageName Value="LCL"/>
       </Item3>
     </RequiredPackages>
-    <Units Count="22">
+    <Units Count="23">
       <Unit0>
         <Filename Value="dreamsdk-manager.lpr"/>
         <IsPartOfProject Value="True"/>
@@ -234,6 +234,11 @@
         <IsPartOfProject Value="True"/>
         <UnitName Value="ProgLine"/>
       </Unit21>
+      <Unit22>
+        <Filename Value="..\..\common\src\engine\instlog.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="InstLog"/>
+      </Unit22>
     </Units>
   </ProjectOptions>
   <CompilerOptions>

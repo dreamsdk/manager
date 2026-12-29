@@ -38,7 +38,8 @@ uses
   SysTools,
   InstMode,
   KOSInst,
-  ProgLine;
+  ProgLine,
+  InstLog;
 
 {$R *.res}
 

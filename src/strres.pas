@@ -99,11 +99,11 @@ resourcestring
   OperationSuccessfullyTerminated = 'Operation terminated.';
   OperationAborted = 'Operation aborted.';
   OperationDoneWithErrors = 'Operation terminated with errors.';
-  OperationDoneWithErrorsPostInstall = 'Sorry, everything was successfully installed...'
-    + sLineBreak + '...but some errors happened while doing the initial libraries/utilities compilation and build.'
-    + sLineBreak + 'You may save the log in that window and search for the ''error:'' and ''fatal:'' keywords.'
-    + sLineBreak + 'To solve the issue, you may read the documentation, especially the FAQ.'
-    + sLineBreak + 'After saving the log, you may click on the ''Close'' button to continue the Setup process.';
+  OperationDoneWithErrorsPostInstall = 'DreamSDK is installed, but KallistiOS, KallistiOS Ports or Dreamcast Tool are not ready.'
+    + sLineBreak + 'Failed step: %s'
+    + sLineBreak + 'Log file: %s'
+    + sLineBreak + 'Please send this log file if you ask for help. The FAQ in the documentation may help too.'
+    + sLineBreak + 'You may click on the ''Close'' button to continue the Setup process.';
   OperationErrorMemoText = '*** %s';
 
   // ShellThd (KallistiOS installation strings are in KOSInst)
